@@ -31,18 +31,9 @@ Usually you have to put a long-lived 1Password Service Account token on the remo
 
 ## Architecture
 
-```text
-Remote VM / Fly Sprite / Container / Secondary Mac             Your Primary Mac (Aqua GUI Session)
-┌───────────────────────────────────────────────────┐          ┌──────────────────────────────────────────────┐
-│ Node / Python / Claude Code / Codex / Shell       │          │ touchop LaunchAgent (Tailscale IP:18765)     │
-│   └─ calls `op read` / `op run` / `op inject`     │          │   1. Checks peer IP / CIDR + Tailscale whois │
-│         └─ ~/.local/bin/op (touchop shim)         │──Tailscale──▶ 2. Checks 256-bit Bearer token + rate limit │
-│              ├─ local `op run` + secret masking   │  or SSH  │   3. Enforces read-only + vault allowlist    │
-│              ├─ multi-host URL failover           │  tunnel  │   4. Optional macOS confirm dialog           │
-│              └─ native `op` fallback when         │          │   5. Runs `/opt/homebrew/bin/op` -> Touch ID │
-│                 OP_SERVICE_ACCOUNT_TOKEN is set   │◀─────────│   6. Audit-logs command (never secret value) │
-└───────────────────────────────────────────────────┘          └──────────────────────────────────────────────┘
-```
+<p align="center">
+  <img src="assets/architecture.png" alt="touchop architecture diagram" width="100%" />
+</p>
 
 ---
 
@@ -52,7 +43,7 @@ Remote VM / Fly Sprite / Container / Secondary Mac             Your Primary Mac 
 - **Works across runtimes & platforms**: Drop-in `op` shim works anywhere a process calls `op` (Node, Python, Go, Rust, Makefiles, Fly.io Sprites, EC2, Docker containers, WSL, secondary Macs).
 - **`op run` with secret masking**: Resolves `op://` references via your Mac, injects them strictly into child process memory on the remote machine, and redacts secret values from child stdout/stderr (`<concealed by touchop>`) unless `--no-masking` is passed.
 - **Read-only by default**: Hard allowlist of read/query `op` subcommands (`read`, `item get/list`, `vault list/get`, `document get/list`, `inject`, `whoami`, `account list/get`, `--version`). Mutations (`item delete`, `item create`, `item edit`, `vault delete`, `run` on host, etc.) are rejected with `HTTP 403`.
-- **Vault allowlists (`--allow-vault`)**: Restrict remote machines to specific vaults (for example `Dev` or `Agent Runtime Secrets`) so remote agents can never even request items from `Personal` or `Prod Admin`.
+- **Vault allowlists (`--allow-vault`)**: Restrict remote machines to specific vaults (for example `Engineering-Dev` or `Sandbox-Secrets`) so remote agents can never even request items from `Personal` or `Prod Admin`.
 - **Optional per-request macOS dialog (`--require-confirm`)**: Because 1Password Desktop caches CLI biometric unlocks for ~10 minutes by default, `--require-confirm` adds an explicit native macOS dialog showing the requesting host and exact `op` command before every call.
 - **Multi-host failover**: Pass multiple `--url` values on a client to automatically fail over if your primary Mac is asleep.
 - **Seamless native fallback**: Setting `OP_SERVICE_ACCOUNT_TOKEN`, `OP_CONNECT_TOKEN`, `OP_SESSION_*`, or `TOUCHOP_DISABLE=1` automatically delegates straight to the machine's native `op` binary.
@@ -81,17 +72,17 @@ Make sure **1Password Desktop** has **Settings > Developer > Integrate with 1Pas
 
 ```bash
 touchop init-host \
-  --allow-ip 100.64.0.20 \
-  --allow-vault "Dev" \
-  --allow-vault "Agent Runtime Secrets" \
-  --account yourteam.1password.com
+  --allow-ip 100.64.0.42 \
+  --allow-vault "Engineering-Dev" \
+  --allow-vault "Sandbox-Secrets" \
+  --account acme.1password.com
 ```
 
 This will:
 - Auto-detect your Tailscale IPv4 address (or fall back to `127.0.0.1` for SSH tunnel mode).
 - Generate a 256-bit bearer token at `~/.config/touchop/token` (`chmod 600`).
 - Write `~/.config/touchop/host.json` (`chmod 600`).
-- Install and start a **macOS Aqua LaunchAgent** (`dev.touchop.bridge`) or **Linux `systemd --user` service** so the bridge runs inside your GUI session and can trigger biometrics.
+- Install and start a **macOS Aqua LaunchAgent** (`dev.touchop.bridge`, wrapped in a headless `~/Applications/touchop.app` bundle with `AppIcon.icns` so Touch ID prompts show the **touchop** name and icon) or a **Linux `systemd --user` service** so the bridge runs inside your GUI session and can trigger biometrics.
 
 Want an explicit click confirmation on your Mac for every remote secret read? Add `--require-confirm`.
 

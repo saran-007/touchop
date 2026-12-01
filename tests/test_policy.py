@@ -69,7 +69,7 @@ class TestCommandPolicy(unittest.TestCase):
 
 class TestVaultAllowlist(unittest.TestCase):
     def test_read_vault_enforcement(self) -> None:
-        vaults = ["Agent Runtime Secrets", "Dev"]
+        vaults = ["Sandbox-Secrets", "Dev"]
         self.assertTrue(validate_request(["read", "op://Dev/DB/pass"], allowed_vaults=vaults)[0])
         self.assertTrue(validate_request(["read", "op://dev/DB/pass"], allowed_vaults=vaults)[0])
         self.assertFalse(validate_request(["read", "op://Personal/Bank/pin"], allowed_vaults=vaults)[0])

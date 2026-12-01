@@ -42,3 +42,6 @@ touchop-op = "touchop.shim:main"
 
 [tool.setuptools.packages.find]
 include = ["touchop*"]
+
+[tool.setuptools.package-data]
+touchop = ["assets/*.png"]

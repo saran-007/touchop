@@ -28,6 +28,7 @@ from .config import (
     token_path,
     write_secret_file,
 )
+from .macos_app import app_bundle_path, build_macos_app_bundle
 from .server import TouchopServer
 
 
@@ -46,6 +47,12 @@ def _install_host_service() -> str:
         plist_path = _launchd_plist_path()
         log_dir = pathlib.Path.home() / "Library" / "Logs"
         log_dir.mkdir(parents=True, exist_ok=True)
+        bundle_exe = build_macos_app_bundle()
+        if bundle_exe:
+            prog_args = [str(bundle_exe), py_exe, "-m", "touchop.cli", "serve"]
+        else:
+            prog_args = [py_exe, "-m", "touchop.cli", "serve"]
+        args_xml = "\n".join(f"        <string>{a}</string>" for a in prog_args)
         plist = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -54,10 +61,7 @@ def _install_host_service() -> str:
     <string>{LAUNCHD_LABEL}</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{py_exe}</string>
-        <string>-m</string>
-        <string>touchop.cli</string>
-        <string>serve</string>
+{args_xml}
     </array>
     <key>EnvironmentVariables</key>
     <dict>
@@ -86,7 +90,8 @@ def _install_host_service() -> str:
         res = subprocess.run(["launchctl", "bootstrap", f"gui/{uid}", str(plist_path)], capture_output=True, text=True)
         if res.returncode != 0:
             raise RuntimeError(f"launchctl bootstrap failed: {res.stderr.strip()}")
-        return f"macOS Aqua LaunchAgent loaded ({plist_path})"
+        bundle_note = f", app bundle {app_bundle_path()}" if bundle_exe else ""
+        return f"macOS Aqua LaunchAgent loaded ({plist_path}{bundle_note})"
 
     if platform.system() == "Linux":
         unit_path = _systemd_unit_path()
@@ -327,6 +332,10 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
             if plist.exists():
                 plist.unlink()
                 print(f"Removed {plist}")
+            bundle = app_bundle_path()
+            if bundle.exists():
+                shutil.rmtree(bundle)
+                print(f"Removed {bundle}")
         elif platform.system() == "Linux":
             unit = _systemd_unit_path()
             subprocess.run(["systemctl", "--user", "disable", "--now", SYSTEMD_SERVICE_NAME], capture_output=True)

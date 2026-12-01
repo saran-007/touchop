@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 460" fill="none" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Roboto, sans-serif">
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1120" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="50%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#F0F9FF"/>
+    </linearGradient>
+    <linearGradient id="leftHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="rightHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#EDE9FE"/>
+      <stop offset="100%" stop-color="#FCE7F3"/>
+    </linearGradient>
+    <linearGradient id="tunnelGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="50%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#F472B6"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#64748B" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrowRight" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#8B5CF6"/>
+    </marker>
+    <marker id="arrowLeft" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M9 1.5 L1.5 5 L9 8.5 Z" fill="#0EA5E9"/>
+    </marker>
+  </defs>
+
+  <!-- Pastel Canvas -->
+  <rect x="0" y="0" width="1120" height="460" rx="24" fill="url(#canvasBg)"/>
+  <rect x="1" y="1" width="1118" height="458" rx="23" stroke="#E2E8F0" stroke-width="2"/>
+
+  <!-- Subtle Title Strip -->
+  <text x="560" y="38" text-anchor="middle" font-size="14" font-weight="600" letter-spacing="0.08em" fill="#64748B">HOW TOUCHOP BRIDGES REMOTE CLI CALLS TO LOCAL TOUCH ID</text>
+
+  <!-- LEFT CARD: Remote Machine -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="60" width="420" height="364" rx="20" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
+    <path d="M36 80 C36 69 45 60 56 60 L436 60 C447 60 456 69 456 80 L456 122 L36 122 Z" fill="url(#leftHeader)"/>
+    <line x1="36" y1="122" x2="456" y2="122" stroke="#BAE6FD" stroke-width="1.5"/>
+  </g>
+  <text x="60" y="88" font-size="16" font-weight="700" fill="#0C4A6E">Remote Machine (Client)</text>
+  <text x="60" y="108" font-size="12" font-weight="500" fill="#0369A1">Fly Sprite · Linux VM · Docker · Secondary Mac</text>
+
+  <!-- Left Step 1: Runtimes -->
+  <rect x="56" y="142" width="380" height="68" rx="14" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1.5"/>
+  <text x="74" y="166" font-size="13.5" font-weight="700" fill="#0F172A">Any Runtime or AI Agent</text>
+  <text x="74" y="186" font-size="12" fill="#475569">Node · Python · Go · Claude Code · Codex · Shell</text>
+  <text x="74" y="201" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0284C7">op read / op run / op inject</text>
+
+  <!-- Down arrow inside left card -->
+  <line x1="246" y1="210" x2="246" y2="232" stroke="#7DD3FC" stroke-width="2.5"/>
+  <polygon points="241,228 251,228 246,236" fill="#0284C7"/>
+
+  <!-- Left Step 2: Shim -->
+  <rect x="56" y="238" width="380" height="164" rx="14" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+  <text x="74" y="264" font-size="13.5" font-weight="700" fill="#064E3B">~/.local/bin/op (touchop shim)</text>
+
+  <circle cx="80" cy="290" r="4" fill="#10B981"/>
+  <text x="94" y="294" font-size="12.5" fill="#1E293B">Local <tspan font-family="ui-monospace, Menlo, monospace" font-weight="600" fill="#047857">op run</tspan> injects secrets in memory</text>
+
+  <circle cx="80" cy="316" r="4" fill="#10B981"/>
+  <text x="94" y="320" font-size="12.5" fill="#1E293B">Auto-masks secret values in stdout/stderr</text>
+
+  <circle cx="80" cy="342" r="4" fill="#10B981"/>
+  <text x="94" y="346" font-size="12.5" fill="#1E293B">Multi-host failover across backup Macs</text>
+
+  <circle cx="80" cy="368" r="4" fill="#10B981"/>
+  <text x="94" y="372" font-size="12.5" fill="#1E293B">Auto-delegates to native <tspan font-family="ui-monospace, Menlo, monospace" font-weight="600" fill="#047857">op</tspan> when</text>
+  <text x="94" y="389" font-size="11.5" font-family="ui-monospace, Menlo, monospace" fill="#047857">OP_SERVICE_ACCOUNT_TOKEN</text>
+  <text x="278" y="389" font-size="12" fill="#475569">is set</text>
+
+  <!-- CENTER: Encrypted Transport -->
+  <rect x="480" y="198" width="160" height="84" rx="16" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="2" filter="url(#cardShadow)"/>
+  <text x="560" y="224" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5B21B6">Encrypted Tunnel</text>
+  <text x="560" y="244" text-anchor="middle" font-size="11.5" fill="#6D28D9">Tailscale WireGuard</text>
+  <text x="560" y="261" text-anchor="middle" font-size="11" fill="#64748B">or SSH -R Tunnel</text>
+  <text x="560" y="275" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0284C7">Zero 1P creds on VM</text>
+
+  <!-- Arrows Left <-> Center <-> Right -->
+  <line x1="456" y1="224" x2="478" y2="224" stroke="#8B5CF6" stroke-width="2.5" marker-end="url(#arrowRight)"/>
+  <line x1="640" y1="224" x2="662" y2="224" stroke="#8B5CF6" stroke-width="2.5" marker-end="url(#arrowRight)"/>
+  <text x="560" y="188" text-anchor="middle" font-size="11" font-weight="600" fill="#7C3AED">1. Read request + Bearer token</text>
+
+  <line x1="664" y1="258" x2="642" y2="258" stroke="#0EA5E9" stroke-width="2.5" marker-end="url(#arrowLeft)"/>
+  <line x1="480" y1="258" x2="458" y2="258" stroke="#0EA5E9" stroke-width="2.5" marker-end="url(#arrowLeft)"/>
+  <text x="560" y="302" text-anchor="middle" font-size="11" font-weight="600" fill="#0284C7">2. Approved secret only</text>
+
+  <!-- RIGHT CARD: Primary Biometric Host -->
+  <g filter="url(#cardShadow)">
+    <rect x="664" y="60" width="420" height="364" rx="20" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="2"/>
+    <path d="M664 80 C664 69 673 60 684 60 L1064 60 C1075 60 1084 69 1084 80 L1084 122 L664 122 Z" fill="url(#rightHeader)"/>
+    <line x1="664" y1="122" x2="1084" y2="122" stroke="#DDD6FE" stroke-width="1.5"/>
+  </g>
+  <text x="688" y="88" font-size="16" font-weight="700" fill="#4C1D95">Your Primary Mac (Biometric Host)</text>
+  <text x="688" y="108" font-size="12" font-weight="500" fill="#7C3AED">touchop.app Aqua LaunchAgent · Tailscale IP:18765</text>
+
+  <!-- Right Policy Steps -->
+  <rect x="684" y="142" width="380" height="172" rx="14" fill="#FAF5FF" stroke="#E9D5FF" stroke-width="1.5"/>
+  <text x="702" y="166" font-size="13.5" font-weight="700" fill="#4C1D95">Defense-in-Depth Verification</text>
+
+  <rect x="702" y="178" width="22" height="20" rx="6" fill="#DDD6FE"/>
+  <text x="713" y="192" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">1</text>
+  <text x="734" y="192" font-size="12.5" fill="#1E293B">Peer IP/CIDR + optional Tailscale whois</text>
+
+  <rect x="702" y="206" width="22" height="20" rx="6" fill="#DDD6FE"/>
+  <text x="713" y="220" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">2</text>
+  <text x="734" y="220" font-size="12.5" fill="#1E293B">256-bit Bearer token + sliding rate limit</text>
+
+  <rect x="702" y="234" width="22" height="20" rx="6" fill="#DDD6FE"/>
+  <text x="713" y="248" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">3</text>
+  <text x="734" y="248" font-size="12.5" fill="#1E293B">Read-only subcommand + vault allowlist</text>
+
+  <rect x="702" y="262" width="22" height="20" rx="6" fill="#DDD6FE"/>
+  <text x="713" y="276" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">4</text>
+  <text x="734" y="276" font-size="12.5" fill="#1E293B">Blocks host file I/O + optional dialog confirm</text>
+
+  <rect x="702" y="288" width="22" height="20" rx="6" fill="#DDD6FE"/>
+  <text x="713" y="302" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">5</text>
+  <text x="734" y="302" font-size="12.5" fill="#1E293B">Audit-logs command only (never secrets)</text>
+
+  <!-- Down arrow inside right card -->
+  <line x1="874" y1="314" x2="874" y2="332" stroke="#F472B6" stroke-width="2.5"/>
+  <polygon points="869,328 879,328 874,336" fill="#DB2777"/>
+
+  <!-- Right Touch ID Box -->
+  <rect x="684" y="338" width="380" height="64" rx="14" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.5"/>
+  <text x="702" y="364" font-size="13.5" font-weight="700" fill="#9F1239">1Password Desktop + Touch ID</text>
+  <text x="702" y="384" font-size="12" fill="#881337">Runs local <tspan font-family="ui-monospace, Menlo, monospace" font-weight="600">op</tspan> in GUI session · Prompts Touch ID</text>
+</svg>

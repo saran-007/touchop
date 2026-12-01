@@ -76,9 +76,12 @@ def _prompt_macos_confirm(peer_label: str, args: list[str], timeout_seconds: int
     # Escape backslashes and quotes for AppleScript string literal.
     safe_peer = peer_label.replace("\\", "\\\\").replace('"', '\\"')
     safe_cmd = cmd_preview.replace("\\", "\\\\").replace('"', '\\"')
+    icns = pathlib.Path.home() / "Applications" / "touchop.app" / "Contents" / "Resources" / "AppIcon.icns"
+    icon_clause = f'with icon POSIX file "{icns}" ' if icns.exists() else ""
     script = (
         f'display dialog "Remote host {safe_peer} requested:\\n\\n{safe_cmd}" '
         f'with title "touchop Approval" '
+        f'{icon_clause}'
         f'buttons {{"Deny", "Allow"}} default button "Allow" '
         f"giving up after {int(timeout_seconds)}"
     )
