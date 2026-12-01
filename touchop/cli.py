@@ -41,6 +41,7 @@ def _systemd_unit_path() -> pathlib.Path:
 
 def _install_host_service() -> str:
     py_exe = sys.executable
+    pkg_parent = str(pathlib.Path(__file__).resolve().parent.parent)
     if platform.system() == "Darwin":
         plist_path = _launchd_plist_path()
         log_dir = pathlib.Path.home() / "Library" / "Logs"
@@ -58,6 +59,11 @@ def _install_host_service() -> str:
         <string>touchop.cli</string>
         <string>serve</string>
     </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>{pkg_parent}</string>
+    </dict>
     <key>LimitLoadToSessionType</key>
     <string>Aqua</string>
     <key>RunAtLoad</key>
@@ -90,6 +96,7 @@ After=network-online.target
 
 [Service]
 Type=simple
+Environment=PYTHONPATH={pkg_parent}
 ExecStart={py_exe} -m touchop.cli serve
 Restart=always
 RestartSec=5
