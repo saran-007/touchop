@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" alt="touchop icon" width="128" height="128" />
+  <img src="assets/icon.png" alt="touchop icon" width="112" height="112" />
 </p>
 
 <h1 align="center">touchop</h1>
@@ -9,7 +9,14 @@
 </p>
 
 <p align="center">
-  Zero dependencies · Python 3.9+ stdlib · Tailscale or SSH tunnel · Read-only + vault allowlists · MIT License
+  <a href="https://github.com/saran-007/touchop/releases"><img src="https://img.shields.io/github/v/release/saran-007/touchop?color=3b82f6&label=release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-6366f1" alt="Python 3.9+" />
+  <img src="https://img.shields.io/badge/dependencies-0-0ea5e9" alt="Zero Dependencies" />
+</p>
+
+<p align="center">
+  <img src="assets/hero.png" alt="touchop remote terminal triggering Mac Touch ID prompt" width="100%" />
 </p>
 
 ---
@@ -23,9 +30,23 @@ Usually you have to put a long-lived 1Password Service Account token on the remo
 - **Your 1Password credentials never touch the remote machine.**
 - The remote machine installs a drop-in `op` shim on `$PATH` that works seamlessly across **any runtime** (Node.js, Python, Go, Rust, Ruby, Bash, Docker, Claude Code, Codex, OpenClaw).
 - When a remote process runs `op read`, `op inject`, or `op run --env-file=.env.tpl -- npm run dev`, `touchop` forwards only the read request over Tailscale (or an SSH reverse tunnel) to your Mac's Aqua GUI LaunchAgent.
-- **1Password Desktop prompts for Touch ID on your Mac**, and only the requested secret returns to the remote process in memory.
+- **1Password Desktop prompts for Touch ID on your Mac** (showing the custom **touchop** icon and app name via a lightweight headless `touchop.app` bundle), and only the requested secret returns to the remote process in memory.
 
 > Unofficial community project. Not affiliated with or endorsed by 1Password or Tailscale.
+
+---
+
+## Comparison
+
+| Approach | Mac Touch ID Gate | 1Password Creds on Remote Disk | Works for `op read` / `op run` | Works When Laptop Asleep | Best Fit |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`touchop`** | **Yes** | **None** | **Yes** (with log masking) | No (unless fallback SA set) | Personal dev VMs, Fly Sprites, remote AI coding agents |
+| **1Password Service Account** | No | Long-lived token | Yes | Yes | CI/CD, unattended servers, scoped team dev vaults |
+| **1Password Connect Server** | No | Connect token + self-hosted server | Yes | Yes | Production services, Kubernetes, team infra |
+| **1Password SSH Agent (`ForwardAgent`)** | Yes | None | SSH & Git signing only | No | `git push`, commit signing, remote SSH hops |
+| **Plaintext `.env` files** | No | Plaintext secrets on disk | N/A | Yes | Never recommended for real credentials |
+
+You can also combine approaches: `touchop` automatically delegates to the native `op` binary whenever `OP_SERVICE_ACCOUNT_TOKEN` or `OP_CONNECT_TOKEN` is set in the environment.
 
 ---
 
@@ -39,8 +60,9 @@ Usually you have to put a long-lived 1Password Service Account token on the remo
 
 ## Key Features
 
-- **Zero external dependencies**: Pure Python 3.9+ standard library (`pip`/`uv`/`pipx` installable or single-command `scripts/install.sh`).
+- **Zero external dependencies**: Pure Python 3.9+ standard library (`brew`, `uv`, `pipx`, `pip`, or single-command `scripts/install.sh`).
 - **Works across runtimes & platforms**: Drop-in `op` shim works anywhere a process calls `op` (Node, Python, Go, Rust, Makefiles, Fly.io Sprites, EC2, Docker containers, WSL, secondary Macs).
+- **Native macOS Touch ID branding**: `init-host` builds a headless `~/Applications/touchop.app` bundle (`LSUIElement=true`) with `AppIcon.icns`, so 1Password's biometric prompt shows **"Allow touchop to get CLI access"** with the `touchop` icon instead of a generic bare executable icon.
 - **`op run` with secret masking**: Resolves `op://` references via your Mac, injects them strictly into child process memory on the remote machine, and redacts secret values from child stdout/stderr (`<concealed by touchop>`) unless `--no-masking` is passed.
 - **Read-only by default**: Hard allowlist of read/query `op` subcommands (`read`, `item get/list`, `vault list/get`, `document get/list`, `inject`, `whoami`, `account list/get`, `--version`). Mutations (`item delete`, `item create`, `item edit`, `vault delete`, `run` on host, etc.) are rejected with `HTTP 403`.
 - **Vault allowlists (`--allow-vault`)**: Restrict remote machines to specific vaults (for example `Engineering-Dev` or `Sandbox-Secrets`) so remote agents can never even request items from `Personal` or `Prod Admin`.
@@ -54,13 +76,18 @@ Usually you have to put a long-lived 1Password Service Account token on the remo
 
 ### 1. Install `touchop` (on both host and client)
 
-Using `uv` / `pipx` / `pip`:
+**Homebrew (macOS / Linux):**
+```bash
+brew install saran-007/tap/touchop
+```
+
+**Python (`uv` / `pipx` / `pip`):**
 ```bash
 uv tool install git+https://github.com/saran-007/touchop.git
 # or: pip install git+https://github.com/saran-007/touchop.git
 ```
 
-Or zero-dependency local install (no pip/venv needed):
+**Zero-dependency install (no Homebrew, pip, or venv needed):**
 ```bash
 git clone https://github.com/saran-007/touchop.git
 cd touchop && ./scripts/install.sh
@@ -108,7 +135,7 @@ touchop doctor
 
 ```bash
 # Read a single secret (triggers Touch ID on your Mac)
-op read "op://Dev/Postgres/password"
+op read "op://Engineering-Dev/Postgres/password"
 
 # Run a Node or Python app with secrets injected in memory only (masked in logs)
 op run --env-file=.env.tpl -- npm run dev
@@ -118,7 +145,7 @@ op run --env-file=.env.tpl -- uv run python app.py
 op inject -i config.tpl.yml -o config.yml
 
 # Bypass the bridge when using a headless Service Account in CI or unattended runs
-OP_SERVICE_ACCOUNT_TOKEN=ops_... op read "op://Dev/Postgres/password"
+OP_SERVICE_ACCOUNT_TOKEN=ops_... op read "op://Engineering-Dev/Postgres/password"
 ```
 
 ---
@@ -157,10 +184,12 @@ See [SECURITY.md](SECURITY.md) for the full threat model, hardening controls, au
 
 ---
 
-## Development & Tests
+## Contributing & Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Run the zero-dependency test suite locally with:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -W error::ResourceWarning -m unittest discover -s tests -v
 ```
 
 ## License
