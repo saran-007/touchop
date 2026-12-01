@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="40" y1="40" x2="216" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="48" y1="48" x2="208" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)" stroke="#1E293B" stroke-width="4"/>
+
+  <!-- Outer vault ring -->
+  <circle cx="128" cy="128" r="74" stroke="url(#ring)" stroke-width="5" stroke-dasharray="14 8" opacity="0.55"/>
+  <circle cx="128" cy="128" r="62" stroke="url(#accent)" stroke-width="4.5" opacity="0.9"/>
+
+  <!-- Bridge nodes (remote <-> host) -->
+  <circle cx="54" cy="128" r="9" fill="#0F172A" stroke="#38BDF8" stroke-width="4"/>
+  <circle cx="202" cy="128" r="9" fill="#0F172A" stroke="#818CF8" stroke-width="4"/>
+
+  <!-- Stylized Touch ID arcs -->
+  <path d="M92 126C92 106 108 90 128 90C148 90 164 106 164 126C164 140 160 153 153 163"
+        stroke="url(#accent)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M104 126C104 113 115 102 128 102C141 102 152 113 152 126C152 138 148 149 142 158"
+        stroke="#38BDF8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M98 142C100 151 104 159 111 165"
+        stroke="#60A5FA" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Center keyhole core -->
+  <circle cx="128" cy="125" r="10" fill="#E0F2FE"/>
+  <path d="M123 132L121 153C121 156 124 158 128 158C132 158 135 156 135 153L133 132Z" fill="#E0F2FE"/>
+</svg>

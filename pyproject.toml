@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "touchop"
+version = "0.1.0"
+description = "Touch ID-gated 1Password CLI bridge for remote VMs, containers, AI coding agents, and secondary machines over Tailscale or SSH."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [
+  { name = "Saran Siva" }
+]
+keywords = ["1password", "touch-id", "tailscale", "ssh", "secrets", "ai-agents", "fly-sprites", "cli"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/saran-007/touchop"
+Repository = "https://github.com/saran-007/touchop"
+Issues = "https://github.com/saran-007/touchop/issues"
+
+[project.scripts]
+touchop = "touchop.cli:main"
+touchop-op = "touchop.shim:main"
+
+[tool.setuptools.packages.find]
+include = ["touchop*"]
