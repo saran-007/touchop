@@ -277,22 +277,34 @@ def cmd_modify_list(field: str, value: str, add: bool) -> int:
     return 0
 
 
-def cmd_doctor(_args: argparse.Namespace) -> int:
+def cmd_doctor(args: argparse.Namespace) -> int:
     ok = True
-    print(f"touchop v{__version__} ({platform.system()} / Python {platform.python_version()})")
-    print(f"Config dir: {config_dir()}")
-
     ts_ip = detect_tailscale_ipv4()
-    print(f"Tailscale IPv4: {ts_ip or 'not detected'}")
-    print(f"Native op binary: {detect_op_binary() or 'not found'}")
-    print(f"PATH `op`: {shutil.which('op') or 'not found'}")
+    native_op = detect_op_binary()
+    path_op = shutil.which("op")
+
+    report: dict[str, object] = {
+        "version": __version__,
+        "os": platform.system(),
+        "python": platform.python_version(),
+        "config_dir": str(config_dir()),
+        "tailscale_ipv4": ts_ip,
+        "native_op": native_op,
+        "path_op": path_op,
+        "host": None,
+        "client": None,
+        "ok": True,
+    }
 
     if host_config_path().exists():
         cfg = load_host_config()
-        print(f"\n[Host] config: {host_config_path()}")
-        print(f"  Bind: http://{cfg['bind_host']}:{cfg['port']}")
-        print(f"  Allowed IPs: {cfg.get('allowed_ips')}")
-        print(f"  Allowed vaults: {cfg.get('allowed_vaults') or '(all)'}")
+        host_info: dict[str, object] = {
+            "config": str(host_config_path()),
+            "bind": f"http://{cfg['bind_host']}:{cfg['port']}",
+            "allowed_ips": cfg.get("allowed_ips", []),
+            "allowed_vaults": cfg.get("allowed_vaults", []),
+            "health": None,
+        }
         if token_path().exists():
             tok = token_path().read_text(encoding="utf-8").strip()
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -300,14 +312,15 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
             try:
                 req = urllib.request.Request(url, headers={"Authorization": f"Bearer {tok}"})
                 with opener.open(req, timeout=5) as r:
-                    print(f"  Health check ({url}): OK {r.read().decode()}")
+                    host_info["health"] = {"ok": True, "response": json.loads(r.read().decode())}
             except Exception as exc:
-                print(f"  Health check ({url}): FAILED ({exc})")
+                host_info["health"] = {"ok": False, "error": str(exc)}
                 ok = False
+        report["host"] = host_info
 
     if client_urls_path().exists():
         urls = [ln.strip() for ln in client_urls_path().read_text(encoding="utf-8").splitlines() if ln.strip()]
-        print(f"\n[Client] urls: {urls}")
+        checks: list[dict[str, object]] = []
         if token_path().exists():
             tok = token_path().read_text(encoding="utf-8").strip()
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -315,10 +328,45 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
                 try:
                     req = urllib.request.Request(f"{u.rstrip('/')}/health", headers={"Authorization": f"Bearer {tok}"})
                     with opener.open(req, timeout=5) as r:
-                        print(f"  Bridge {u}: OK {r.read().decode()}")
+                        checks.append({"url": u, "ok": True, "response": json.loads(r.read().decode())})
                 except Exception as exc:
-                    print(f"  Bridge {u}: UNREACHABLE ({exc})")
+                    checks.append({"url": u, "ok": False, "error": str(exc)})
                     ok = False
+        report["client"] = {"urls": urls, "checks": checks}
+
+    report["ok"] = ok
+
+    if getattr(args, "json", False):
+        print(json.dumps(report, indent=2))
+        return 0 if ok else 1
+
+    print(f"touchop v{__version__} ({platform.system()} / Python {platform.python_version()})")
+    print(f"Config dir: {config_dir()}")
+    print(f"Tailscale IPv4: {ts_ip or 'not detected'}")
+    print(f"Native op binary: {native_op or 'not found'}")
+    print(f"PATH `op`: {path_op or 'not found'}")
+
+    if isinstance(report["host"], dict):
+        h = report["host"]
+        print(f"\n[Host] config: {h['config']}")
+        print(f"  Bind: {h['bind']}")
+        print(f"  Allowed IPs: {h['allowed_ips']}")
+        print(f"  Allowed vaults: {h['allowed_vaults'] or '(all)'}")
+        if isinstance(h.get("health"), dict):
+            hh = h["health"]
+            if hh.get("ok"):
+                print(f"  Health check ({h['bind']}/health): OK {json.dumps(hh['response'])}")
+            else:
+                print(f"  Health check ({h['bind']}/health): FAILED ({hh.get('error')})")
+
+    if isinstance(report["client"], dict):
+        c = report["client"]
+        print(f"\n[Client] urls: {c['urls']}")
+        for chk in c["checks"]:
+            if chk.get("ok"):
+                print(f"  Bridge {chk['url']}: OK {json.dumps(chk['response'])}")
+            else:
+                print(f"  Bridge {chk['url']}: UNREACHABLE ({chk.get('error')})")
 
     return 0 if ok else 1
 
@@ -411,6 +459,7 @@ def build_parser() -> argparse.ArgumentParser:
     rv.set_defaults(func=lambda a: cmd_modify_list("allowed_vaults", a.vault, False))
 
     dr = sub.add_parser("doctor", help="Check host/client configuration, PATH order, and bridge health")
+    dr.add_argument("--json", action="store_true", help="Output structured JSON for scripts and AI agents")
     dr.set_defaults(func=cmd_doctor)
 
     un = sub.add_parser("uninstall", help="Uninstall LaunchAgent/systemd service and/or client op shim")

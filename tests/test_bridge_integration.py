@@ -224,6 +224,32 @@ class TestBridgeEndToEnd(unittest.TestCase):
             if proc.poll() is None:
                 proc.kill()
 
+    def test_doctor_json_output(self) -> None:
+        write_secret_file(self.cfg_dir / "urls", self.url + "\n")
+        env = {
+            "PATH": os.environ.get("PATH", ""),
+            "HOME": str(self.root),
+            "TOUCHOP_CONFIG_DIR": str(self.cfg_dir),
+            "PYTHONPATH": str(pathlib.Path(__file__).resolve().parent.parent),
+        }
+        # Point host.json at the live ephemeral port so both host and client health checks pass.
+        cfg = json.loads(self.cfg_path.read_text(encoding="utf-8"))
+        cfg["port"] = self.port
+        save_host_config(cfg, self.cfg_path)
+
+        res = subprocess.run(
+            [sys.executable, "-m", "touchop.cli", "doctor", "--json"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertTrue(data["ok"])
+        self.assertTrue(data["host"]["health"]["ok"])
+        self.assertTrue(data["client"]["checks"][0]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

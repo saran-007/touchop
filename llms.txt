@@ -1,0 +1,25 @@
+# touchop
+
+> Touch ID-gated 1Password CLI (`op`) bridge for remote VMs, Fly.io Sprites, containers, AI coding agents, and secondary machines over Tailscale or SSH. Zero external dependencies (Python 3.9+ stdlib), read-only policy + vault allowlists, MIT license.
+
+## Primary docs
+
+- [Agent-Ready Setup Guide](https://raw.githubusercontent.com/saran-007/touchop/main/AGENT-READY.md): Step-by-step instructions written for AI coding agents to install, configure, and verify touchop on host and client machines.
+- [README](https://raw.githubusercontent.com/saran-007/touchop/main/README.md): Overview, comparison table (touchop vs Service Accounts vs Connect vs SSH Agent Forwarding), architecture diagram, quickstart, and FAQ.
+- [Security Model](https://raw.githubusercontent.com/saran-007/touchop/main/SECURITY.md): Threat model, defense-in-depth controls, audit logging guarantees, and explicit non-goals.
+- [Agent Skill](https://raw.githubusercontent.com/saran-007/touchop/main/skills/touchop/SKILL.md): Installable SKILL.md for Claude Code, Codex, Cursor, Antigravity, and OpenClaw (`npx skills add saran-007/touchop`).
+- [Repo Agent Guidelines](https://raw.githubusercontent.com/saran-007/touchop/main/AGENTS.md): Conventions, security invariants, and test commands for agents contributing to the codebase.
+
+## Source modules
+
+- [touchop/policy.py](https://raw.githubusercontent.com/saran-007/touchop/main/touchop/policy.py): IP/CIDR allowlist, read-only command allowlist, blocked host file-I/O flags, and vault allowlist validation.
+- [touchop/server.py](https://raw.githubusercontent.com/saran-007/touchop/main/touchop/server.py): Biometric host HTTP bridge, rate limiter, Tailscale whois check, optional macOS confirmation dialog, and audit logger.
+- [touchop/shim.py](https://raw.githubusercontent.com/saran-007/touchop/main/touchop/shim.py): Drop-in `op` client shim, local `op run` with secret masking, multi-host failover, and native `op` fallback.
+- [touchop/cli.py](https://raw.githubusercontent.com/saran-007/touchop/main/touchop/cli.py): Unified CLI (`init-host`, `init-client`, `serve`, `allow-ip`, `revoke-ip`, `allow-vault`, `revoke-vault`, `doctor`, `uninstall`).
+- [touchop/macos_app.py](https://raw.githubusercontent.com/saran-007/touchop/main/touchop/macos_app.py): Headless `~/Applications/touchop.app` bundle generator with `AppIcon.icns` for macOS Touch ID branding.
+
+## Installation
+
+- Homebrew: `brew install saran-007/tap/touchop`
+- PyPI: `uv tool install touchop` / `pipx install touchop` / `pip install touchop`
+- Zero-dependency script: `scripts/install.sh`

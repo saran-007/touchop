@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  <strong>For AI agents:</strong> hand your coding agent <a href="AGENT-READY.md"><code>AGENT-READY.md</code></a> (or install the skill with <code>npx skills add saran-007/touchop</code>).
+</p>
+
+<p align="center">
   <img src="assets/hero.png" alt="touchop remote terminal triggering Mac Touch ID prompt" width="100%" />
 </p>
 
@@ -184,6 +188,33 @@ If the primary host is asleep or unreachable, `touchop` fails over automatically
 ## Security & Threat Model
 
 See [SECURITY.md](SECURITY.md) for the full threat model, hardening controls, audit log format, and what `touchop` does and does not protect against.
+
+---
+
+## FAQ
+
+### Can I trigger Mac Touch ID for 1Password CLI (`op`) from a remote Linux VM, Fly.io Sprite, or Docker container?
+Yes. Install `touchop` on your Mac (`touchop init-host`) and on your remote Linux box or container (`touchop init-client`). When any process or agent runs `op read`, `op run`, or `op inject` remotely, `touchop` forwards the read-only request over Tailscale (or an SSH `-R` reverse tunnel) to your Mac's Aqua GUI session, triggering 1Password Touch ID locally.
+
+### How do I let Claude Code, Codex, Cursor, or OpenClaw use `op run` without a Service Account token on disk?
+Run `touchop init-client` on the remote box so `~/.local/bin/op` sits ahead of `/usr/bin/op` on `PATH`. Your coding agent can run `op run --env-file=.env.tpl -- npm run dev` or `op run --env-file=.env.tpl -- uv run python app.py` with zero 1Password credentials stored on the remote disk, and `touchop` automatically masks resolved secret values in `stdout` and `stderr` (`<concealed by touchop>`).
+
+### Does `touchop` work without Tailscale?
+Yes. Run `touchop init-host --bind 127.0.0.1 --allow-ip 127.0.0.1` on your Mac, connect to your remote host with `ssh -R 127.0.0.1:18765:127.0.0.1:18765 user@remote`, and configure the client with `--url http://127.0.0.1:18765`.
+
+### What happens if I already use `OP_SERVICE_ACCOUNT_TOKEN` in CI or scripts?
+`touchop` detects `OP_SERVICE_ACCOUNT_TOKEN`, `OP_CONNECT_TOKEN`, `OP_SESSION_*`, or `TOUCHOP_DISABLE=1` and immediately delegates to the machine's native `op` binary without touching the bridge.
+
+---
+
+## Agent Integration
+
+- **One-shot agent setup**: point any AI coding agent at [AGENT-READY.md](AGENT-READY.md) (`https://raw.githubusercontent.com/saran-007/touchop/main/AGENT-READY.md`) or [llms.txt](llms.txt).
+- **Agent Skill (`SKILL.md`)**: install directly into Claude Code, Codex, Cursor, Antigravity, or OpenClaw:
+  ```bash
+  npx skills add saran-007/touchop
+  ```
+- **Machine-readable diagnostics**: run `touchop doctor --json` for structured health checks.
 
 ---
 
