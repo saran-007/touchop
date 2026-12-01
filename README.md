@@ -9,6 +9,8 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/saran-007/touchop/actions/workflows/ci.yml"><img src="https://github.com/saran-007/touchop/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://pypi.org/project/touchop/"><img src="https://img.shields.io/pypi/v/touchop?color=3b82f6" alt="PyPI" /></a>
   <a href="https://github.com/saran-007/touchop/releases"><img src="https://img.shields.io/github/v/release/saran-007/touchop?color=3b82f6&label=release" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-6366f1" alt="Python 3.9+" />
@@ -83,8 +85,9 @@ brew install saran-007/tap/touchop
 
 **Python (`uv` / `pipx` / `pip`):**
 ```bash
-uv tool install git+https://github.com/saran-007/touchop.git
-# or: pip install git+https://github.com/saran-007/touchop.git
+uv tool install touchop
+# or: pipx install touchop
+# or: pip install touchop
 ```
 
 **Zero-dependency install (no Homebrew, pip, or venv needed):**
