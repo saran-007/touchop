@@ -248,6 +248,11 @@ class TouchopServer:
                         return
 
                 op_bin = cfg.get("op_bin") or "/opt/homebrew/bin/op"
+                exec_argv = [op_bin, *args]
+                if platform.system() == "Darwin":
+                    bundle_exe = pathlib.Path.home() / "Applications" / "touchop.app" / "Contents" / "MacOS" / "touchop"
+                    if bundle_exe.exists() and os.access(str(bundle_exe), os.X_OK):
+                        exec_argv = [str(bundle_exe), op_bin, *args]
                 clean_env = {
                     "HOME": str(pathlib.Path.home()),
                     "USER": os.environ.get("USER", ""),
@@ -260,7 +265,7 @@ class TouchopServer:
 
                 try:
                     proc = subprocess.run(
-                        [op_bin, *args],
+                        exec_argv,
                         input=stdin_bytes,
                         capture_output=True,
                         timeout=int(cfg.get("timeout_seconds", 120)),
