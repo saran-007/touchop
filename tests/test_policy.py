@@ -1,4 +1,4 @@
-"""Unit tests for touchop security policy engine."""
+"""Unit tests for touchop default-deny security policy engine and canonical argv builder."""
 
 from __future__ import annotations
 
@@ -17,30 +17,46 @@ class TestIPAllowlist(unittest.TestCase):
         self.assertFalse(is_ip_allowed("not-an-ip", allowed))
 
 
-class TestCommandPolicy(unittest.TestCase):
-    def test_allowed_read_commands(self) -> None:
-        for args in [
-            ["--version"],
-            ["-v"],
-            ["whoami"],
-            ["account", "list"],
-            ["vault", "list"],
-            ["vault", "get", "Dev"],
-            ["item", "list", "--vault", "Dev"],
-            ["item", "get", "MySecret", "--vault", "Dev", "--reveal"],
-            ["read", "op://Dev/MySecret/password"],
-            ["--account", "team.1password.com", "read", "--no-newline", "op://Dev/API/token"],
-            ["document", "get", "cert.pem", "--vault", "Dev"],
-            ["inject"],
-        ]:
-            ok, reason, _ = validate_request(args)
-            self.assertTrue(ok, f"expected allowed for {args}, got {reason}")
+class TestCommandPolicyAndCanonicalArgv(unittest.TestCase):
+    def test_allowed_read_commands_and_canonical_form(self) -> None:
+        cases = [
+            (["--version"], ["--version"]),
+            (["-v"], ["--version"]),
+            (["whoami"], ["whoami"]),
+            (["account", "list", "--format", "json"], ["account", "list", "--format=json"]),
+            (["vault", "list"], ["vault", "list"]),
+            (["vault", "get", "Dev"], ["vault", "get", "--", "Dev"]),
+            (["item", "list", "--vault", "Dev", "--long"], ["item", "list", "--vault=Dev", "--long"]),
+            (
+                ["item", "get", "MySecret", "--vault", "Dev", "--reveal"],
+                ["item", "get", "--vault=Dev", "--reveal", "--", "MySecret"],
+            ),
+            (["read", "op://Dev/MySecret/password"], ["read", "--", "op://Dev/MySecret/password"]),
+            (
+                ["read", "-n", "op://Dev/MySecret/password"],
+                ["read", "--no-newline", "--", "op://Dev/MySecret/password"],
+            ),
+            (
+                ["--account", "acme.1password.com", "read", "--no-newline", "op://Dev/API/token"],
+                ["read", "--account=acme.1password.com", "--no-newline", "--", "op://Dev/API/token"],
+            ),
+            (
+                ["document", "get", "cert.pem", "--vault", "Dev"],
+                ["document", "get", "--vault=Dev", "--", "cert.pem"],
+            ),
+            (["inject"], ["inject"]),
+        ]
+        for raw, expected in cases:
+            ok, reason, canonical = validate_request(raw)
+            self.assertTrue(ok, f"expected allowed for {raw}, got {reason}")
+            self.assertEqual(canonical, expected)
 
     def test_blocks_mutations_and_dangerous_commands(self) -> None:
         for args in [
             ["item", "delete", "MySecret"],
             ["item", "create", "--category", "login"],
             ["item", "edit", "MySecret", "password=123"],
+            ["item", "get", "MySecret", "--vault", "Dev", "--share-link"],
             ["vault", "delete", "Dev"],
             ["run", "--", "sh", "-c", "id"],
             ["signin"],
@@ -49,22 +65,89 @@ class TestCommandPolicy(unittest.TestCase):
             ["user", "delete", "alice"],
             [],
             ["read", "op://Dev/A/b\x00c"],
+            ["read", "op://Dev/A/b\n"],
+            ["--version", "-o/tmp/pwned"],
+            ["-v", "-i/etc/passwd"],
+            ["inject", "extra-positional"],
+            ["whoami", "extra"],
+            ["read", "op://Dev/A/b", "extra"],
         ]:
-            ok, _, _ = validate_request(args)
+            ok, _, canonical = validate_request(args)
             self.assertFalse(ok, f"expected blocked for {args}")
+            self.assertEqual(canonical, [])
 
-    def test_blocks_host_file_io_flags(self) -> None:
+    def test_blocks_all_pflag_file_io_and_short_flag_spellings(self) -> None:
+        bad_flags = [
+            # Bare long/short forms
+            ["-o", "/tmp/pwned"],
+            ["--out-file", "/tmp/pwned"],
+            ["-i", "/etc/passwd"],
+            ["--in-file", "/etc/passwd"],
+            # Equals-joined forms (both short and long)
+            ["-o=/tmp/pwned"],
+            ["--out-file=/tmp/pwned"],
+            ["-i=/etc/passwd"],
+            ["--in-file=/etc/passwd"],
+            # Attached-value short forms (pflag shorthand)
+            ["-o/tmp/pwned"],
+            ["-o/Users/victim/.config/touchop/host.json"],
+            ["-i/etc/passwd"],
+            ["-i/Users/victim/.ssh/id_ed25519"],
+            # Clustered short flags
+            ["-fo/tmp/pwned"],
+            ["-fo=/tmp/pwned"],
+            ["-fo", "/tmp/pwned"],
+            ["-no/tmp/pwned"],
+            ["-no=/tmp/pwned"],
+            ["-ni/etc/passwd"],
+            ["-fi/etc/passwd"],
+            ["-fno/tmp/pwned"],
+            ["-nf"],
+            # Force, file-mode, config, session, env-file, debug, unknown flags
+            ["-f"],
+            ["--force"],
+            ["--file-mode", "0777"],
+            ["--file-mode=0777"],
+            ["--config", "/tmp/cfg"],
+            ["--config=/tmp/cfg"],
+            ["--env-file=.env"],
+            ["--session", "abc"],
+            ["--session=abc"],
+            ["--debug"],
+            ["--unknown-flag"],
+            ["-x"],
+            ["-xyz"],
+        ]
+
+        # Test before and after each file-capable and read command.
+        base_cmds = [
+            ["inject"],
+            ["read", "op://Dev/A/b"],
+            ["document", "get", "cert.pem", "--vault", "Dev"],
+            ["item", "get", "MySecret", "--vault", "Dev"],
+            ["vault", "list"],
+        ]
+        for base in base_cmds:
+            for bad in bad_flags:
+                for variant in ([*base, *bad], [*bad, *base]):
+                    ok, _, canonical = validate_request(variant)
+                    self.assertFalse(ok, f"bypass allowed: {variant}")
+                    self.assertEqual(canonical, [])
+
+    def test_blocks_duplicate_flags_and_flag_like_values(self) -> None:
         for args in [
-            ["read", "op://Dev/A/b", "-o", "/tmp/pwned"],
-            ["read", "op://Dev/A/b", "--out-file=/tmp/pwned"],
-            ["inject", "-i", "/etc/passwd"],
-            ["inject", "--in-file=/etc/passwd"],
-            ["read", "--config", "/tmp/cfg", "op://Dev/A/b"],
-            ["read", "--env-file=.env", "op://Dev/A/b"],
-            ["vault", "list", "--session", "abc"],
+            ["item", "get", "DB", "--vault", "Dev", "--vault", "Personal"],
+            ["item", "get", "DB", "--vault=Dev", "--vault=Personal"],
+            ["item", "get", "DB", "--vault", "-o/tmp/pwned"],
+            ["item", "get", "-o/tmp/pwned", "--vault", "Dev"],
+            ["item", "get", "--vault", "Dev", "--", "-o/tmp/pwned"],
+            ["account", "list", "--format", "xml"],
+            ["--account", "-i/etc/passwd", "vault", "list"],
+            ["inject", "-n"],
         ]:
-            ok, _, _ = validate_request(args)
-            self.assertFalse(ok, f"expected blocked flag for {args}")
+            ok, _, canonical = validate_request(args)
+            self.assertFalse(ok, f"expected blocked for {args}")
+            self.assertEqual(canonical, [])
 
 
 class TestVaultAllowlist(unittest.TestCase):
@@ -88,6 +171,9 @@ class TestVaultAllowlist(unittest.TestCase):
         self.assertTrue(validate_request(["item", "get", "DB", "--vault=Dev"], allowed_vaults=vaults)[0])
         self.assertFalse(validate_request(["item", "get", "DB"], allowed_vaults=vaults)[0])
         self.assertFalse(validate_request(["item", "get", "DB", "--vault", "Personal"], allowed_vaults=vaults)[0])
+        self.assertFalse(
+            validate_request(["item", "get", "DB", "--vault", "Dev", "--vault", "Personal"], allowed_vaults=vaults)[0]
+        )
         self.assertTrue(validate_request(["vault", "get", "Dev"], allowed_vaults=vaults)[0])
         self.assertFalse(validate_request(["vault", "get", "Personal"], allowed_vaults=vaults)[0])
 

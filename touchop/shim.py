@@ -285,7 +285,7 @@ def strip_local_io_flags(argv: list[str]) -> tuple[list[str], str | None, str | 
             in_file = argv[i + 1]
             i += 2
             continue
-        if a.startswith("--in-file="):
+        if a.startswith("--in-file=") or a.startswith("-i="):
             in_file = a.split("=", 1)[1]
             i += 1
             continue
@@ -293,7 +293,7 @@ def strip_local_io_flags(argv: list[str]) -> tuple[list[str], str | None, str | 
             out_file = argv[i + 1]
             i += 2
             continue
-        if a.startswith("--out-file="):
+        if a.startswith("--out-file=") or a.startswith("-o="):
             out_file = a.split("=", 1)[1]
             i += 1
             continue

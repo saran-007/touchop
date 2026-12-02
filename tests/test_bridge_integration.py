@@ -250,6 +250,37 @@ class TestBridgeEndToEnd(unittest.TestCase):
         self.assertTrue(data["host"]["health"]["ok"])
         self.assertTrue(data["client"]["checks"][0]["ok"])
 
+    def test_http_rejects_disguised_pflag_file_io_and_pins_op_bin(self) -> None:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        for malicious_args in [
+            ["inject", "-o/tmp/touchop-should-not-exist"],
+            ["inject", "-o=/tmp/touchop-should-not-exist"],
+            ["inject", "-i/etc/passwd"],
+            ["inject", "-i=/etc/passwd"],
+            ["inject", "-fo/tmp/touchop-should-not-exist"],
+            ["read", "-no/tmp/touchop-should-not-exist", "op://Dev/API/token"],
+            ["read", "--file-mode=0777", "op://Dev/API/token"],
+            ["document", "get", "cert.pem", "--vault=Dev", "-o/tmp/touchop-should-not-exist"],
+        ]:
+            req = urllib.request.Request(
+                f"{self.url}/op",
+                data=json.dumps({"args": malicious_args, "stdin_b64": ""}).encode("utf-8"),
+                headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError, msg=f"expected 403 for {malicious_args}") as ctx:
+                opener.open(req, timeout=5)
+            self.assertEqual(ctx.exception.code, 403)
+            ctx.exception.close()
+
+        # Modifying op_bin in host.json at runtime must not hijack execution (startup pinned).
+        cfg = json.loads(self.cfg_path.read_text(encoding="utf-8"))
+        cfg["op_bin"] = "/bin/echo"
+        save_host_config(cfg, self.cfg_path)
+        res = self._run_shim(["--version"])
+        self.assertEqual(res.returncode, 0)
+        self.assertEqual(res.stdout.decode().strip(), "2.99.0-mock")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,16 @@
 
 All notable changes to `touchop` are documented in this file.
 
+## [0.1.1] - 2026-12-02
+
+### Security
+- Replaced the whole-token `BLOCKED_FLAGS` denylist in `touchop/policy.py` with a strict default-deny per-command schema parser and canonical argv builder. Blocks all pflag file-I/O and short-flag bypass forms (`-o<path>`, `-o=<path>`, `-i<path>`, `-i=<path>`, clustered flags like `-fo<path>` / `-no<path>`, `--file-mode`, `-f`/`--force`, `--share-link`, duplicate flags, and flag-like positionals).
+- Updated `touchop/server.py` to execute ONLY the canonical argv returned by `validate_request` (never raw caller argv), run `op` with `cwd="/"`, and pin `op_bin` at server startup.
+
+### Added
+- `touchop doctor --json` for machine-readable host/client diagnostics.
+- Agent-discovery documentation: `AGENT-READY.md`, `llms.txt`, `skills/touchop/SKILL.md`, `AGENTS.md`, and README FAQ.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

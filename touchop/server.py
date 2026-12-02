@@ -106,6 +106,8 @@ class TouchopServer:
         self.tok_path = tok_path or token_path()
         self._log_lock = threading.Lock()
         initial_cfg = self.get_config()
+        # Pin op_bin at startup so runtime config edits cannot redirect execution.
+        self.pinned_op_bin = str(initial_cfg.get("op_bin") or "/opt/homebrew/bin/op")
         self.limiter = SlidingWindowLimiter(int(initial_cfg.get("rate_limit_per_minute", 60)))
 
     def get_config(self) -> dict[str, Any]:
@@ -229,7 +231,7 @@ class TouchopServer:
                     self._send_json(400, {"error": "invalid base64 stdin"})
                     return
 
-                allowed, reason, cmd_tokens = validate_request(
+                allowed, reason, canonical_args = validate_request(
                     args=args,
                     stdin_bytes=stdin_bytes,
                     allowed_vaults=cfg.get("allowed_vaults", []),
@@ -239,27 +241,29 @@ class TouchopServer:
                     self._send_json(403, {"error": reason})
                     return
 
-                # Optional per-request macOS GUI confirmation (skipped for --version / -v).
-                if cfg.get("require_confirm") and cmd_tokens[0] not in {"--version", "-v"}:
+                # Optional per-request macOS GUI confirmation (skipped for --version).
+                if cfg.get("require_confirm") and canonical_args != ["--version"]:
                     peer_label = f"{ts_node} ({peer})" if ts_node else peer
-                    if not _prompt_macos_confirm(peer_label, args, int(cfg.get("confirm_timeout_seconds", 30))):
-                        bridge.log_event(peer, 403, f"reason=user_denied args={json.dumps(args)}")
+                    if not _prompt_macos_confirm(peer_label, canonical_args, int(cfg.get("confirm_timeout_seconds", 30))):
+                        bridge.log_event(peer, 403, f"reason=user_denied args={json.dumps(canonical_args)}")
                         self._send_json(403, {"error": "request denied or timed out at host approval prompt"})
                         return
 
-                op_bin = cfg.get("op_bin") or "/opt/homebrew/bin/op"
-                exec_argv = [op_bin, *args]
+                # Execute ONLY the canonical argv reconstructed by the policy engine,
+                # with the startup-pinned op binary and neutral working directory.
+                op_bin = bridge.pinned_op_bin
+                exec_argv = [op_bin, *canonical_args]
                 if platform.system() == "Darwin":
                     bundle_exe = pathlib.Path.home() / "Applications" / "touchop.app" / "Contents" / "MacOS" / "touchop"
                     if bundle_exe.exists() and os.access(str(bundle_exe), os.X_OK):
-                        exec_argv = [str(bundle_exe), op_bin, *args]
+                        exec_argv = [str(bundle_exe), op_bin, *canonical_args]
                 clean_env = {
                     "HOME": str(pathlib.Path.home()),
                     "USER": os.environ.get("USER", ""),
                     "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
                     "OP_BIOMETRIC_UNLOCK_ENABLED": "true",
                 }
-                has_account_flag = any(a == "--account" or a.startswith("--account=") for a in args)
+                has_account_flag = any(a.startswith("--account=") for a in canonical_args)
                 if not has_account_flag and cfg.get("default_account"):
                     clean_env["OP_ACCOUNT"] = str(cfg["default_account"])
 
@@ -270,9 +274,10 @@ class TouchopServer:
                         capture_output=True,
                         timeout=int(cfg.get("timeout_seconds", 120)),
                         env=clean_env,
+                        cwd="/",
                     )
                 except subprocess.TimeoutExpired:
-                    bridge.log_event(peer, 504, f"reason=timeout args={json.dumps(args)}")
+                    bridge.log_event(peer, 504, f"reason=timeout args={json.dumps(canonical_args)}")
                     self._send_json(504, {"error": "1Password request timed out waiting for biometric approval"})
                     return
                 except Exception as exc:
@@ -280,8 +285,8 @@ class TouchopServer:
                     self._send_json(500, {"error": str(exc)})
                     return
 
-                # Audit log only metadata and command arguments (never stdout/stdin secrets).
-                bridge.log_event(peer, 200, f"rc={proc.returncode} args={json.dumps(args)}")
+                # Audit log only metadata and canonical command arguments (never stdout/stdin secrets).
+                bridge.log_event(peer, 200, f"rc={proc.returncode} args={json.dumps(canonical_args)}")
                 self._send_json(
                     200,
                     {

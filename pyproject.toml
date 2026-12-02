@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "touchop"
-version = "0.1.0"
+version = "0.1.1"
 description = "Touch ID-gated 1Password CLI bridge for remote VMs, containers, AI coding agents, and secondary machines over Tailscale or SSH."
 readme = "README.md"
 license = { file = "LICENSE" }
